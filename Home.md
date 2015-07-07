@@ -1,7 +1,7 @@
-02 Iota Como instalar uma cópia no linux
+01 Donm Como instalar uma cópia no linux
 =======
 
-Como instalar o Iota localmente
+Como instalar o DONM localmente
 ----
 
 Para instalar o Iota, você precisa basicamente de:
