@@ -13,9 +13,7 @@ Para instalar o Iota, você precisa basicamente de:
 
 Os ambientes testados e suportados são ambientes linux, embora seja possivel teoricamente rodar o sistema em Windows (com ActivePerl), isso não é uma garantia.
 
-Todo commit é automaticamente testado no [Travis](http://travis-ci.org/AwareTI/Iota).
-
-Como o sistema ainda esta em desenvolvimento constante, se você fazer uma copia hoje, para atualizar, talvez seja necessário executar scripts para atualizar seu banco de dados. Todos os scripts ficam em [/documents](https://github.com/AwareTI/Iota/tree/master/documents) porém você precisa saber quais executar e nos momentos certos. Caso você precise disso, pode perguntar como [issue](https://github.com/AwareTI/Iota/issues).
+Como o sistema ainda esta em desenvolvimento constante, se você fazer uma copia hoje, para atualizar, talvez seja necessário executar scripts para atualizar seu banco de dados. Todos os scripts ficam em [/documents](https://github.com/eokoe/De-Olho-Nas-Metas/tree/master/api/script/dump) porém você precisa saber quais executar e nos momentos certos. Caso você precise disso, pode perguntar como [issue](https://github.com/eokoe/De-Olho-Nas-Metas/issues).
 
 Instalando no debian 6 | ubuntu | debians like
 =====
@@ -40,8 +38,8 @@ Feito isso, execute:
 
 Com tudo isso instalado, você agora precisa configurar o postgres e o nginx. Mas antes, podemos instalar o perl 5 versão 16. O melhor nesse caso, é criar um usuário apenas para a aplicação e instalar um ambiente de modulos perls inteiramente para ele.
 
-    # adduser iota-app
-    # su iota-app
+    # adduser donm
+    # su donm
 
 Vamos utilizar o perlbrew para gerenciar as versões do perl na maquina, [mais informações aqui](http://sao-paulo.pm.org/equinocio/2011/set/3).
 
@@ -63,13 +61,13 @@ Eu gosto de instalar especialmente o modulo `DBD::Pg` antes, pois ele depende do
 
     $ cpanm DBD::Pg
 
-depois disso, baixe o código mais recente do Iota.
+depois disso, baixe o código mais recente do De-Olho-Nas-Metas.
 
-    $ git clone git://github.com/AwareTI/Iota.git
+    $ git clone git@github.com:eokoe/De-Olho-Nas-Metas.git
 
-Troque para o branch production pois apenas nele o código é estavel.
+Troque para o branch master pois apenas nele o código é estavel.
 
-    $ cd Iota; git checkout production
+    $ cd De-Olho-Nas-Metas; git checkout master
 e agora vamos instalar todas as deps via cpanm.
 
     $ cpanm -n Module::Install Catalyst::Devel Text::CSV JSON::Any MooseX::Types::JSON
@@ -83,10 +81,12 @@ As vezes nem todos os módulos instalam de primeira, talvez seja necessário exe
 
 Para verificar se tudo foi instalado, você pode executar:
 
-    $ perl script/iota_server.pl -dr
+    $ perl api/script/smm_server.pl -dr -p 3060
+    $ perl web/script/smm_server.pl -dr -p 5000
+
 isso vai executar o servidor de desenvolvimento do catalyst. A mensagem na tela deve ser:
 
-`HTTP::Server::PSGI: Accepting connections at http://0:3000/` ou algum modulo não foi instalado ( e vai aparecer qual é ). Depois disso, você pode parar o processo com ctrl+c para dar um kill.
+`HTTP::Server::PSGI: Accepting connections at http://0:5000/` ou algum modulo não foi instalado ( e vai aparecer qual é ). Depois disso, você pode parar o processo com ctrl+c para dar um kill.
 
 Agora que temos o projeto e as dependências rodando, precisamos configurar o postgres para aceitar as conexões para podemos criar o banco.
 
@@ -94,9 +94,9 @@ Volte para o usuario `root` e entre no usuario `postgres`.
 
     $ exit
     # su postgres
-Feito isso, crie o banco de dados `iota_production` pois o mesmo não existe ainda.
+Feito isso, crie o banco de dados `donm` pois o mesmo não existe ainda.
 
-    $ createdb iota_production
+    $ createdb donm
 Agora você precisa liberar outros usuarios para entrar no seu banco:
 
 Você precisa editar seu arquivo `/etc/postgresql/9.1/main/pg_hba.conf` para que ele libere as coneções para o database;
@@ -104,8 +104,8 @@ Você precisa editar seu arquivo `/etc/postgresql/9.1/main/pg_hba.conf` para que
     $ vim /etc/postgresql/9.1/main/pg_hba.conf
 adicione:
 
-    host    iota_production         postgres         127.0.0.1/32          trust
-Isso vai liberar o usuario postgres para o banco iota_production para a maquina localhost, e não apenas o usuario peer do postgres.
+    host    donm         postgres         127.0.0.1/32          trust
+Isso vai liberar o usuario postgres para o banco donm para a maquina localhost, e não apenas o usuario peer do postgres.
 
 depois de editar, você precisa recarregar o postgres:
 
@@ -115,7 +115,7 @@ depois de editar, você precisa recarregar o postgres:
 Agora você pode sair do usuario postgres e entrar novamente no usuário que você criou para o iota.
 
     $ exit
-    # su iota-app
+    # su donm
 
 vá para a pasta raiz do projeto.
 
@@ -125,15 +125,15 @@ Abra o arquivo sqitch.conf e configure ele até ficar parecido com o abaixo:
         # client = psql
         username = postgres
         password = in-postgres-we-trust
-        db_name =  iota_production
+        db_name =  donm
         host = 127.0.0.1
 
 Depois, execute o arquivo de deploy, para popular o banco com as tabelas e funções.
 
-    $ cd Iota
+    $ cd De-Olho-Nas-Metas
     $ sqitch deploy
 
->> o nome do banco por padrão é iota_production e o usuario postgres, mas você pode mudar em `iota.conf`
+>> o nome do banco por padrão é donm e o usuario postgres, mas você pode mudar em `smm.conf`
 
 Sempre que você precisar atualizar o banco, execute `sqitch deploy`
 
@@ -211,41 +211,6 @@ Reload no nginx:
 
 Frontend / Telas de administração
 ------------
-
-O projeto com o frontend da administração [fica nesse outro github](http://github.com/AwareTI/Iota-Admin-Frontend).
-
-Para instalar o frotend, com o usuario root, entre na pasta escolhida:
-
-    # cd /home/iota-app
-    # mkdir public_html
-    # chown www-data:www-data public_html
-
-Aproveite para criar a pasta de upload de arquivos:
-
-    # mkdir upload
-    # chown www-data:www-data upload
-
-Entre na pasta do public_html e faça o git clone:
-
-    # cd public_html
-    # git clone git://github.com/AwareTI/Iota-Admin-Frontend.git
-
-Depois de fazer o download, mude o nome da pasta Iota-Admin-Frontend para apenas "frontend"
-
-    # mv Iota-Admin-Frontend frontend
-Agora já sera possivel acessar `dominio-da-sua-rede.com.br/frontend/admin/` se você já configurou seu DNS para apontar para o servidor.
-
-Dentro do arquivo `iota.conf` existe uma configuração chamada private_path, altera para:
-
-    private_path "/home/iota-app/upload"
-
-Volte no usuario iota-app e reinicie o FastCGI:
-
-    # su iota-app
-    $ ./up.sh
-
-Um pouco sobre as tabelas do banco
------
 
 Depois de executar o deploy, você tem a API com um banco vazio, apenas com algumas variaveis básicas cadastradas.
 
